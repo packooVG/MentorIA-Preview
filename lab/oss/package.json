@@ -12,7 +12,8 @@
     "dexie": "4.4.4",
     "@tanstack/react-table": "8.21.3",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "playwright": "1.65.2",
