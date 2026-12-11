@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {pilot,buildPack,exportDoc,exportZip} from './lesson-pack.mjs';
 import {catalog,excellenceAudit} from './curriculum.mjs';
+import {instrument,listInstruments,evaluate,groupSummary,assessmentZip} from './evaluation.mjs';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,AlignmentType} from 'docx';
@@ -34,15 +35,18 @@ export function studioServer(){return http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
  const host=req.headers.host;if(!/^127\.0\.0\.1:\d+$/.test(host??'')){res.writeHead(403).end();return}
  try{
-  const routes={'/':['studio.html','text/html; charset=utf-8'],'/app.mjs':['studio-client.mjs','text/javascript; charset=utf-8'],'/style.css':['studio.css','text/css'],'/dexie.js':['node_modules/dexie/dist/dexie.js','text/javascript; charset=utf-8'],'/pack':['pack.html','text/html; charset=utf-8'],'/pack-client.mjs':['pack-client.mjs','text/javascript; charset=utf-8']};
+  const routes={'/':['studio.html','text/html; charset=utf-8'],'/app.mjs':['studio-client.mjs','text/javascript; charset=utf-8'],'/style.css':['studio.css','text/css'],'/dexie.js':['node_modules/dexie/dist/dexie.js','text/javascript; charset=utf-8'],'/pack':['pack.html','text/html; charset=utf-8'],'/pack-client.mjs':['pack-client.mjs','text/javascript; charset=utf-8'],'/evaluation':['evaluation.html','text/html; charset=utf-8'],'/evaluation-client.mjs':['evaluation-client.mjs','text/javascript; charset=utf-8']};
   if(req.method==='GET'&&Object.hasOwn(routes,req.url)){const [file,mime]=routes[req.url];res.writeHead(200,{'Content-Type':mime});res.end(await readFile(new URL(file,base)));return}
+  if(req.method==='GET'&&req.url==='/eval-list'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(listInstruments()));return;}
   if(req.method==='GET'&&req.url==='/academic-audit'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(excellenceAudit));return;}
   if(req.method==='GET'&&req.url==='/curriculum'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(catalog()));return;}
   if(req.method==='GET'&&req.url==='/pack-pilot'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(pilot));return;}
-  if(req.method==='POST'&&['/word','/sort','/pack-preview','/pack-doc','/pack-zip'].includes(req.url)){
+  if(req.method==='POST'&&['/word','/sort','/pack-preview','/pack-doc','/pack-zip','/eval-instrument','/eval-score','/eval-group','/eval-zip'].includes(req.url)){
    if(req.headers.origin!=='http://'+host){res.writeHead(403).end();return}
    const input=await body(req);
-   if(req.url==='/word'){const bytes=await word(input);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-material.docx"'}).end(bytes)}
+   if(req.url==='/eval-instrument'||req.url==='/eval-score'||req.url==='/eval-group'){const result=req.url==='/eval-instrument'?instrument(input.resourceId,input.mode):req.url==='/eval-score'?evaluate(input):groupSummary(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
+   else if(req.url==='/eval-zip'){const bytes=await assessmentZip(input);res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="MentorIA-evaluacion.zip"'}).end(bytes);}
+   else if(req.url==='/word'){const bytes=await word(input);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-material.docx"'}).end(bytes)}
    else if(req.url==='/sort'){const result=sortRows(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
    else if(req.url==='/pack-preview'){const result=buildPack(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
    else if(req.url==='/pack-doc'){const p=buildPack(input.input),d=p.documents.find(x=>x.id===input.id);if(!d)throw Error('Documento inválido');const bytes=await exportDoc(p,d);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-documento.docx"'}).end(bytes);}
