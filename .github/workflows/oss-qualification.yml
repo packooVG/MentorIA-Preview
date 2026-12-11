@@ -1,7 +1,7 @@
-name: MentorIA Secure Core Certification
+name: MentorIA Native Integration Document Studio
 on:
   push:
-    branches: [development/mi-oss-001-1-secure-core]
+    branches: [development/mi-oss-002-document-studio]
 permissions:
   contents: read
 jobs:
@@ -53,10 +53,10 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium
           set -o pipefail
-          npm test 2>&1 | tee reports/functional.log
+          node --test smoke.mjs studio.test.mjs 2>&1 | tee reports/functional.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: secure-core-reports
+          name: native-document-studio-reports
           path: lab/oss/reports/
           retention-days: 7
