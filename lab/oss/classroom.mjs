@@ -1,4 +1,5 @@
 import {getEntry,VERSION} from './curriculum.mjs';
+import {reviewScan} from './scanner.mjs';
 import {evaluate,instrument} from './evaluation.mjs';
 import {Document,Packer,Paragraph,HeadingLevel,Table,TableRow,TableCell,WidthType} from 'docx';
 export const REV='classroom-v1.0.0';
@@ -24,7 +25,7 @@ export function validateGroup(raw){
  unique(attendance,r=>[r.periodId,r.code,r.date].join('|'));
  const grades=list(raw.grades,2880).map(r=>{check(belongs(r)&&period(r.periodId).categories.some(c=>c.id===r.categoryId)&&validGrade(r.value));return {periodId:r.periodId,code:r.code,categoryId:r.categoryId,value:r.value}});
  unique(grades,r=>[r.periodId,r.code,r.categoryId].join('|'));
- const evidence=list(raw.evidence,1200).map(r=>{check(belongs(r)&&key(r.id)&&date(r.date)&&r.date>=period(r.periodId).start&&r.date<=period(r.periodId).end&&['observacion','producto','evaluacion'].includes(r.kind)&&short(r.note,400));const e=getEntry(r.entryId);check(e&&e.phase===phases[raw.grade]&&e.grade===raw.grade);let assessment=null;if(r.kind==='evaluacion'){check(r.assessment&&e.academic&&r.assessment.resourceId===e.academic.id&&r.assessment.code===r.code);const result=evaluate(r.assessment);assessment={resourceId:result.resourceId,mode:result.mode,revision:result.revision,code:result.code,scores:result.scores};}else check(!r.assessment);return {id:r.id,periodId:r.periodId,code:r.code,date:r.date,kind:r.kind,note:r.note,entryId:e.id,assessment}});
+ const evidence=list(raw.evidence,1200).map(r=>{check(belongs(r)&&key(r.id)&&date(r.date)&&r.date>=period(r.periodId).start&&r.date<=period(r.periodId).end&&['observacion','producto','evaluacion'].includes(r.kind)&&short(r.note,400));const e=getEntry(r.entryId);check(e&&e.phase===phases[raw.grade]&&e.grade===raw.grade);let assessment=null;if(r.kind==='evaluacion'){check(r.assessment&&e.academic&&r.assessment.resourceId===e.academic.id&&r.assessment.code===r.code);const result=evaluate(r.assessment);assessment={resourceId:result.resourceId,mode:result.mode,revision:result.revision,code:result.code,scores:result.scores};if(r.assessment.omr){const o=r.assessment.omr,validated=reviewScan({...assessment,kind:o.kind,token:o.token,confirmed:o.confirmed,rows:o.rows.map(x=>({...x,reviewed:true}))});check(JSON.stringify(validated.result.scores)===JSON.stringify(assessment.scores));assessment.omr=validated.omr;}}else check(!r.assessment);return {id:r.id,periodId:r.periodId,code:r.code,date:r.date,kind:r.kind,note:r.note,entryId:e.id,assessment}});
  unique(evidence,r=>r.id);
  const plans=list(raw.plans,600).map(r=>{check(belongs(r)&&key(r.id)&&short(r.action,500)&&date(r.due)&&r.due>=period(r.periodId).start&&r.due<=period(r.periodId).end&&['pendiente','en_proceso','cerrado'].includes(r.status));const e=evidence.find(e=>e.id===r.evidenceId);check(e&&e.code===r.code&&e.periodId===r.periodId);return {id:r.id,periodId:r.periodId,code:r.code,evidenceId:r.evidenceId,action:r.action,due:r.due,status:r.status}});
  unique(plans,r=>r.id);
@@ -52,7 +53,7 @@ export function evalImport(raw,periodId,dateValue,record){
  const g=validateGroup(raw),ins=instrument(record.resourceId,record.mode);
  check(g.students.includes(record.code)&&ins.grade===g.grade&&record.revision===ins.revision);
  const result=evaluate(record);
- const e={id:'pending',periodId,code:record.code,date:dateValue,kind:'evaluacion',entryId:ins.entryId,note:'Valoración '+ins.mode+' importada; '+result.observed+'/'+result.total+' observaciones. No es calificación.',assessment:record};
+ const e={id:'pending',periodId,code:record.code,date:dateValue,kind:'evaluacion',entryId:ins.entryId,note:'Valoración '+ins.mode+' importada; '+result.observed+'/'+result.total+' observaciones. No es calificación.'+(record.omr?' Origen: OMR revisado.':''),assessment:record};
  const existing=g.evidence.find(x=>x.periodId===periodId&&x.code===record.code&&x.assessment?.revision===record.revision);
  if(existing)e.id=existing.id;else{let n=g.evidence.length+1;while(g.evidence.some(x=>x.id==='import-'+n))n++;e.id='import-'+n}
  return validateGroup({...g,evidence:[...g.evidence.filter(x=>x.id!==e.id),e]});
