@@ -5,13 +5,13 @@
   "metadata": {
     "component": {
       "type": "application",
-      "name": "MentorIA OSS lab candidate inventory",
+      "name": "MentorIA secure core candidate inventory",
       "version": "0.1.0"
     },
     "properties": [
       {
         "name": "mentoria:status",
-        "value": "direct candidate inventory only; no resolved lockfile or installation"
+        "value": "direct candidate inventory; use CI lock SBOM for resolved tree"
       }
     ]
   },
@@ -33,26 +33,6 @@
         {
           "type": "vcs",
           "url": "https://github.com/dolanmiu/docx"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "pptxgenjs",
-      "version": "4.0.1",
-      "bom-ref": "pkg:npm/pptxgenjs@4.0.1",
-      "purl": "pkg:npm/pptxgenjs@4.0.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/gitbrent/PptxGenJS"
         }
       ]
     },
