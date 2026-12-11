@@ -18,8 +18,9 @@ export function validate(raw){
   profile.source=SEP;profile.reference=pilot.reference;profile.sourceStatus=profile.goal===pilot.goal&&profile.topic===pilot.topic?'Referencia piloto contrastada; objetivo original':'Referencia piloto; adaptación docente no verificada';
  }else if(getEntry(raw.pilot)){
   const e=getEntry(raw.pilot);if(phase!==e.phase||grade!==e.grade||field!==e.field)throw Error('Referencia curricular incompatible');
-  profile.source=e.source;profile.reference=e.reference;profile.curriculum={version:VERSION,entryId:e.id,contentId:e.contentId,sourceId:e.sourceId,page:e.page,discipline:e.discipline,origin:e.origin,progression:e.progression,editorialState:e.editorial.state};
-  profile.sourceStatus=['topic','goal','task','evidence'].every(k=>profile[k]===e[k])?'Referencia de anclaje documental; borrador original pendiente de revisión pedagógica':'Referencia documental; adaptación docente no verificada';
+  profile.source=e.source;profile.reference=e.reference;profile.curriculum={version:VERSION,entryId:e.id,contentId:e.contentId,sourceId:e.sourceId,page:e.page,discipline:e.discipline,origin:e.origin,progression:e.progression,editorialState:e.editorial.state,quality:e.quality?.tier??'base'};
+  const unchanged=['topic','goal','task','evidence'].every(k=>profile[k]===e[k]);if(unchanged&&e.academic)profile.curriculum.resourceId=e.academic.id;
+  profile.sourceStatus=unchanged?'Referencia de anclaje documental; borrador original pendiente de revisión pedagógica':'Referencia documental; adaptación docente no verificada';
  }else if(raw.pilot==='manual'){
   profile.source='';profile.reference=txt(raw.reference??'',400,true)||'Referencia curricular por completar';profile.sourceStatus='Referencia aportada por docente; sin verificación automática';
  }else throw Error('Selecciona el origen curricular');
@@ -33,6 +34,7 @@ export function rubricScore(criteria,levels){if(!Array.isArray(levels)||levels.l
 const section=(heading,...lines)=>({heading,lines});
 export function buildPack(raw){
  const p=validate(raw),a=Math.round(p.minutes*.2),z=a,d=p.minutes-a-z;
+ const resource=p.curriculum?.resourceId?getEntry(p.curriculum.entryId).academic:null;
  const base=[section('Propósito',p.goal),section('Evidencia esperada',p.evidence)];
  const variants=[
  {id:'02-apoyos',title:'Actividad con apoyos',lines:['Preparar un modelo visible y leer las consignas en voz alta.','Dividir la tarea en pasos breves, con tarjetas o ejemplos concretos.',p.task,'Permitir una respuesta oral, escrita o manipulativa según necesidad; retirar gradualmente el apoyo.']},
@@ -47,6 +49,16 @@ export function buildPack(raw){
  {id:'07-evaluacion',title:'Evaluación y retroalimentación',sections:[...base,section('Tarea de desempeño',p.task,'Explica una decisión tomada y revisa el resultado con un ejemplo.'),section('Criterios de valoración',...p.criteria.map(c=>c.label)),section('Retroalimentación','Fortaleza observada: __________________','Siguiente paso: __________________','Evidencia de avance: __________________')]},
  {id:'08-guia',title:'Guía docente y seguimiento',sections:[...base,section('Preparación',p.resources||'Preparar recursos pertinentes.','Confirmar la referencia curricular y adaptar las consignas.'),section('Durante la actividad','Usar apoyos según evidencia observada, sin etiquetar al alumnado.','Registrar observaciones con códigos ficticios únicamente en el laboratorio.'),section('Después de la actividad','Identificar criterios por reforzar y ajustar la próxima planeación.','Compartir retroalimentación descriptiva. No usar la puntuación como decisión automática.')]}
  ];
+ if(resource){
+  const find=id=>documents.find(d=>d.id===id);
+  const worksheet=section(resource.domain==='math'?'Problema contextualizado':'Lectura original',resource.stimulus);
+  const questions=section('Preguntas formativas',...resource.questions.map((q,i)=>(i+1)+'. '+q.prompt));
+  for(const [id,extra] of [['02-apoyos',resource.support],['03-base',resource.product],['04-reto',resource.challenge]])find(id).sections.push(worksheet,questions,section('Actividad específica',extra));
+  find('07-evaluacion').sections.push(worksheet,questions);
+  find('08-guia').sections.push(section('Clave docente — no entregar al alumnado',...resource.questions.map((q,i)=>(i+1)+'. '+q.answer+' — '+q.reason)),section('Refuerzo y profundización',resource.support,resource.challenge));
+  const rubric=find('05-rubrica');rubric.sections.push(section('Descriptores específicos','Se aplican a criterios originales coincidentes; criterios personalizados requieren adaptación.'));
+  rubric.table.rows=rubric.table.rows.map(row=>{const c=resource.rubric.find(c=>c.label===row[0]);return c?[row[0],row[1],...c.levels]:row});
+ }
  return {profile:p,documents,scoreExample:rubricScore(p.criteria,p.criteria.map(()=>4))};
 }
 function line(t){return new Paragraph({text:t,spacing:{after:120,line:280}})}
