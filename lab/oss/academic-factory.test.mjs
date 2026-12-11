@@ -5,6 +5,7 @@ import {chromium} from 'playwright';
 import {unzipSync,strFromU8} from 'fflate';
 import {entries,coverageMap,duplicates,VERSION,getEntry,catalog} from './curriculum.mjs';
 import {fingerprint,duplicateReport,review} from './academic-factory.mjs';
+import {reviewFingerprint} from './academic-excellence.mjs';
 import {buildPack,exportZip} from './lesson-pack.mjs';
 import {studioServer} from './studio-server.mjs';
 const make=e=>({...e,pilot:e.id,minutes:50,method:'Secuencia didáctica',axes:e.suggestedAxes,criteria:[{label:'Comprensión',weight:50},{label:'Evidencia',weight:50}]});
@@ -21,7 +22,7 @@ test('academic factory: coverage, priority, progression integrity and duplicate 
  await fs.mkdir('reports',{recursive:true});await fs.writeFile('reports/academic-coverage.json',JSON.stringify(coverageMap,null,2));await fs.writeFile('reports/academic-duplicates.json',JSON.stringify(duplicates,null,2));await fs.writeFile('reports/academic-catalog.json',JSON.stringify(catalog(),null,2));
 });
 test('editorial review: evidence required, hash bound and no automatic approval',()=>{
- const e=entries[0],d={state:'approved',reviewer:'QA synthetic',notes:'Comprobación sintética de los controles editoriales.',fingerprint:fingerprint(e),humanConfirmed:true,sourceChecked:true,pedagogyChecked:true,rightsChecked:true};
+ const e=entries[0],d={state:'approved',reviewer:'QA synthetic',notes:'Comprobación sintética de los controles editoriales.',fingerprint:reviewFingerprint(e),humanConfirmed:true,sourceChecked:true,pedagogyChecked:true,rightsChecked:true};
  assert.throws(()=>review(e,{...d,humanConfirmed:false}));assert.throws(()=>review(e,{...d,rightsChecked:false}));assert.throws(()=>review({...e,task:e.task+' modificación'},d));
  assert.equal(review(e,d).editorial.state,'approved');assert.equal(e.editorial.state,'draft');assert.equal(review(e,{...d,state:'needs_revision',rightsChecked:false}).editorial.state,'needs_revision');
 });
