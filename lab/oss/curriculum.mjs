@@ -1,5 +1,6 @@
 import {REVISION,expand,coverage,duplicateReport} from './academic-factory.mjs';
-export const VERSION=REVISION;
+import {REVISION as EXCELLENCE_REVISION,enrich,audit,resources} from './academic-excellence.mjs';
+export const VERSION=EXCELLENCE_REVISION;
 export const fields=['Lenguajes','Saberes y Pensamiento Científico','Ética, Naturaleza y Sociedades','De lo Humano y lo Comunitario'];
 export const phases={2:{level:'Preescolar',grades:['1','2','3'],pages:[20,32,46,56]},3:{level:'Primaria',grades:['1','2'],pages:[24,40,54,67]},4:{level:'Primaria',grades:['3','4'],pages:[24,42,56,72]},5:{level:'Primaria',grades:['5','6'],pages:[22,40,59,83]},6:{level:'Secundaria',grades:['1','2','3'],pages:[33,58,78,113]}};
 export const axes=[{id:'inclusion',label:'Inclusión'},{id:'critical',label:'Pensamiento crítico'},{id:'intercultural',label:'Interculturalidad crítica'},{id:'gender',label:'Igualdad de género'},{id:'health',label:'Vida saludable'},{id:'literacy',label:'Apropiación de las culturas a través de la lectura y la escritura'},{id:'arts',label:'Artes y experiencias estéticas'}];
@@ -11,10 +12,11 @@ const suggestions=[['literacy','inclusion'],['critical','health'],['critical','i
 const baseContents=groups.map(([phase,i,page,topic,discipline])=>({id:'f'+phase+'-c'+i,phase:String(phase),field:fields[i],discipline,topic,page,sourceId:'sep-f'+phase,url:url(phase)+'#page='+page,status:'Original MentorIA: tema de referencia, no título oficial literal'}));
 const baseEntries=groups.flatMap(([phase,i,page,topic,discipline,rows])=>rows.map(([grade,goal,task,evidence])=>({id:'nem-f'+phase+'-g'+grade+'-c'+i,contentId:'f'+phase+'-c'+i,phase:String(phase),grade,field:fields[i],discipline,topic,goal,task,evidence,resources:'Material disponible, papel y lápices; adaptar al contexto.',source:url(phase)+'#page='+page,sourceId:'sep-f'+phase,page,reference:'SEP, Programa Sintético Fase '+phase+' (2024), p. '+page+(discipline?', '+discipline:'')+'. Objetivo y actividad originales inspirados en el PDA del grado; no transcripción oficial.',suggestedAxes:suggestions[i],status:'Referencia documental contrastada; revisión pedagógica pendiente',version:VERSION})));
 const expanded=expand(baseEntries,fields);
-export const entries=expanded.entries;
+export const entries=enrich(expanded.entries);
+export const excellenceAudit=audit(entries);
 export const contents=[...baseContents,...expanded.extraContents];
 export const coverageMap=coverage(entries,phases,fields);
 export const duplicates=duplicateReport(entries);
 export function getEntry(id){return entries.find(e=>e.id===id)}
 export function validateAxes(value=[]){if(!Array.isArray(value)||value.length>7||new Set(value).size!==value.length||value.some(id=>!axes.some(a=>a.id===id)))throw Error('Eje inválido');return value.map(id=>({id,label:axes.find(a=>a.id===id).label}))}
-export function catalog(){return {version:VERSION,phases,fields,axes,sources,sections,contents,entries,coverage:coverageMap,duplicates:{exact:duplicates.exact.length,near:duplicates.near.length,threshold:duplicates.threshold},scope:'48 anclas previas y 432 variantes originales generadas; todas en borrador, no catálogo oficial exhaustivo ni aval SEP. Ejes sugeridos por MentorIA, no asociaciones oficiales obligatorias.',legal:'https://www.dof.gob.mx/nota_detalle.php?codigo=5698665&fecha=15/08/2023',plan:'https://www.dof.gob.mx/nota_detalle.php?codigo=5661845&fecha=19/08/2022'}}
+export function catalog(){return {version:VERSION,phases,fields,axes,sources,sections,contents,entries,coverage:coverageMap,duplicates:{exact:duplicates.exact.length,near:duplicates.near.length,threshold:duplicates.threshold},excellence:{total:excellenceAudit.total,base:excellenceAudit.base,enriched:excellenceAudit.enriched,variant:excellenceAudit.variant,method:excellenceAudit.method,resources:resources.length},scope:'48 anclas, 420 variantes y 12 recursos enriquecidos; todos en borrador, no catálogo oficial exhaustivo ni aval SEP. Ejes sugeridos por MentorIA, no asociaciones oficiales obligatorias.',legal:'https://www.dof.gob.mx/nota_detalle.php?codigo=5698665&fecha=15/08/2023',plan:'https://www.dof.gob.mx/nota_detalle.php?codigo=5661845&fecha=19/08/2022'}}
