@@ -8,9 +8,9 @@ import {buildPack,exportZip} from './lesson-pack.mjs';
 import {studioServer} from './studio-server.mjs';
 const make=e=>({...e,pilot:e.id,minutes:50,method:'Secuencia didáctica',axes:e.suggestedAxes,criteria:[{label:'Comprensión',weight:50},{label:'Evidencia',weight:50}]});
 test('curriculum graph: 48 grade-field contexts, 20 topics, 7 axes and referential integrity',async()=>{
- const c=catalog();assert.equal(c.entries.length,48);assert.equal(c.contents.length,20);assert.equal(c.sections.length,20);assert.equal(c.sources.length,5);assert.equal(axes.length,7);
- assert.equal(new Set(entries.map(e=>e.id)).size,48);
- for(const [phase,p] of Object.entries(phases))for(const grade of p.grades)for(const field of fields)assert.equal(entries.filter(e=>e.phase===phase&&e.grade===grade&&e.field===field).length,1);
+ const c=catalog();assert.equal(c.entries.length,480);assert.equal(c.contents.length,32);assert.equal(c.sections.length,20);assert.equal(c.sources.length,5);assert.equal(axes.length,7);
+ assert.equal(new Set(entries.map(e=>e.id)).size,480);
+ for(const [phase,p] of Object.entries(phases))for(const grade of p.grades)for(const field of fields)assert.equal(entries.filter(e=>e.phase===phase&&e.grade===grade&&e.field===field).length,['3','4','5'].includes(phase)?15:5);
  for(const e of entries){assert.equal(getEntry(e.id),e);assert.ok(c.contents.some(x=>x.id===e.contentId&&x.phase===e.phase&&x.field===e.field));assert.ok(c.sources.some(x=>x.id===e.sourceId&&e.source===x.url+'#page='+e.page));assert.match(e.reference,/no transcripción oficial/);assert.equal(validateAxes(e.suggestedAxes).length,2);const pack=buildPack(make(e));assert.equal(pack.documents.length,8);assert.equal(pack.profile.curriculum.entryId,e.id);for(const d of pack.documents){assert.equal(d.sections[0].lines[0],e.goal);assert.equal(d.sections[1].lines[0],e.evidence)}}
  await fs.mkdir('reports',{recursive:true});await fs.writeFile('reports/curriculum-catalog.json',JSON.stringify(c,null,2));
 });
