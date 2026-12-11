@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {reviewFingerprint} from './academic-excellence.mjs';
 export const REVISION='nem-2022-ref-2024-v1.1.0';
 // Original grade-specific tasks; sources are anchors, never verbatim PDA.
 const primary={
@@ -74,7 +75,7 @@ export function coverage(entries,phases,fields){
 // Pure editorial transition; no public mutation endpoint. Approval requires a human reviewer and evidence.
 // A new content revision invalidates any approval by binding it to the hash.
 export function review(entry,decision){
- if(!['needs_revision','approved','rejected'].includes(decision?.state)||typeof decision.reviewer!=='string'||!decision.reviewer.trim()||decision.reviewer.length>100||typeof decision.notes!=='string'||decision.notes.trim().length<20||decision.notes.length>2000||decision.fingerprint!==fingerprint(entry)||decision.humanConfirmed!==true)throw Error('Revisión inválida');
- if(decision.state==='approved'&&(!decision.sourceChecked||!decision.pedagogyChecked||!decision.rightsChecked))throw Error('Faltan controles de aprobación');
+ if(!['needs_revision','approved','rejected'].includes(decision?.state)||typeof decision.reviewer!=='string'||!decision.reviewer.trim()||decision.reviewer.length>100||typeof decision.notes!=='string'||decision.notes.trim().length<20||decision.notes.length>2000||decision.fingerprint!==reviewFingerprint(entry)||decision.humanConfirmed!==true)throw Error('Revisión inválida');
+ if(decision.state==='approved'&&(decision.sourceChecked!==true||decision.pedagogyChecked!==true||decision.rightsChecked!==true))throw Error('Faltan controles de aprobación');
  return {...entry,editorial:{state:decision.state,reviewer:decision.reviewer,notes:decision.notes,fingerprint:decision.fingerprint,humanReview:true,sourceChecked:!!decision.sourceChecked,pedagogyChecked:!!decision.pedagogyChecked,rightsChecked:!!decision.rightsChecked}};
 }
