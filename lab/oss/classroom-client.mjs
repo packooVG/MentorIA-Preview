@@ -4,7 +4,7 @@ let catalog, instruments, group=null, period=null, busy=false, currentSummary=nu
 const id=()=>crypto.randomUUID().replaceAll('-','').slice(0,24);
 const qa=v=>/^QA-[A-Za-z0-9_-]{1,12}$/.test(v);
 async function api(path,input){const r=await fetch(path,input===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});if(!r.ok)throw Error('Datos inválidos o incompatibles');return r}
-async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){msg('Operación rechazada. Verifica datos, fechas, pesos o límites.')}finally{busy=false}}
+async function run(fn){if(busy)return;busy=true;const main=document.querySelector('main');main.inert=true;main.setAttribute('aria-busy','true');msg('Procesando…');try{await fn();if($('class-status').textContent==='Procesando…')msg('Listo')}catch(e){msg('Operación rechazada. Verifica datos, fechas, pesos o límites.')}finally{busy=false;main.inert=false;main.removeAttribute('aria-busy')}}
 function options(id,items,value){const n=$(id);n.replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o}));if(items.some(x=>x[0]===value))n.value=value;}
 const currentCode=()=>$('member-select').value;
 const active=()=>group?.periods.find(p=>p.id===period);
