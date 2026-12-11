@@ -1,4 +1,4 @@
-const VERSION='offline-1.0.0';
+const VERSION='offline-1.0.1';
 const PREFIX='mentoria-public-offline-';
 const CACHE=PREFIX+VERSION;
 const ASSETS=['/offline/','/offline/client.mjs','/offline/core.mjs','/offline/style.css','/offline/manifest.webmanifest','/offline/icon.svg'];
