@@ -1,4 +1,4 @@
-export const VERSION='offline-1.0.0';
+export const VERSION='offline-1.0.1';
 export const resources=[
  ['r1','1','Lenguajes','Mensajes del aula','Escribe dos avisos breves que ayuden a cuidar los materiales.','Explica a quién va dirigido cada aviso.'],
  ['r2','2','Saberes y Pensamiento Científico','Agrupar fichas','Representa 34 fichas con grupos de diez y unidades sueltas.','Dibuja una segunda representación y comprueba el total.'],
