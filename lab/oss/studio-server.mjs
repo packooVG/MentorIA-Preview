@@ -42,9 +42,9 @@ export function studioServer(){return http.createServer(async(req,res)=>{
    if(req.headers.origin!=='http://'+host){res.writeHead(403).end();return}
    const input=await body(req);
    if(req.url==='/word'){const bytes=await word(input);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-material.docx"'}).end(bytes)}
-   else if(req.url==='/sort')res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(sortRows(input)));
-   else if(req.url==='/pack-preview')res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(buildPack(input)));
-   else if(req.url==='/pack-doc'){const p=buildPack(input.input),d=p.documents.find(x=>x.id===input.id);if(!d)throw Error('Documento inválido');res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-documento.docx"'}).end(await exportDoc(p,d));}
+   else if(req.url==='/sort'){const result=sortRows(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
+   else if(req.url==='/pack-preview'){const result=buildPack(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
+   else if(req.url==='/pack-doc'){const p=buildPack(input.input),d=p.documents.find(x=>x.id===input.id);if(!d)throw Error('Documento inválido');const bytes=await exportDoc(p,d);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-documento.docx"'}).end(bytes);}
    else if(req.url==='/pack-zip'){const bytes=await exportZip(input);res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="MentorIA-lesson-pack.zip"'}).end(bytes);}
    return;
   }
