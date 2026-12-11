@@ -18,8 +18,8 @@ export function validate(raw){
   profile.source=SEP;profile.reference=pilot.reference;profile.sourceStatus=profile.goal===pilot.goal&&profile.topic===pilot.topic?'Referencia piloto contrastada; objetivo original':'Referencia piloto; adaptación docente no verificada';
  }else if(getEntry(raw.pilot)){
   const e=getEntry(raw.pilot);if(phase!==e.phase||grade!==e.grade||field!==e.field)throw Error('Referencia curricular incompatible');
-  profile.source=e.source;profile.reference=e.reference;profile.curriculum={version:VERSION,entryId:e.id,contentId:e.contentId,sourceId:e.sourceId,page:e.page,discipline:e.discipline};
-  profile.sourceStatus=['topic','goal','task','evidence'].every(k=>profile[k]===e[k])?'Referencia documental contrastada; propuesta original pendiente de revisión pedagógica':'Referencia documental; adaptación docente no verificada';
+  profile.source=e.source;profile.reference=e.reference;profile.curriculum={version:VERSION,entryId:e.id,contentId:e.contentId,sourceId:e.sourceId,page:e.page,discipline:e.discipline,origin:e.origin,progression:e.progression,editorialState:e.editorial.state};
+  profile.sourceStatus=['topic','goal','task','evidence'].every(k=>profile[k]===e[k])?'Referencia de anclaje documental; borrador original pendiente de revisión pedagógica':'Referencia documental; adaptación docente no verificada';
  }else if(raw.pilot==='manual'){
   profile.source='';profile.reference=txt(raw.reference??'',400,true)||'Referencia curricular por completar';profile.sourceStatus='Referencia aportada por docente; sin verificación automática';
  }else throw Error('Selecciona el origen curricular');
@@ -59,7 +59,7 @@ export async function exportDoc(pack,doc){
  if(p.school)children.push(line('Escuela: '+p.school));if(p.teacher)children.push(line('Docente: '+p.teacher));
  for(const s of doc.sections){children.push(new Paragraph({text:s.heading,heading:HeadingLevel.HEADING_2,spacing:{before:220,after:100}}),...s.lines.map(line))}
  if(doc.table)children.push(table(doc.table));
- children.push(new Paragraph({text:'Trazabilidad curricular',heading:HeadingLevel.HEADING_2}),line(p.sourceStatus),line(p.reference));if(p.source)children.push(line(p.source));if(p.curriculum)children.push(line('Referencia MentorIA: '+p.curriculum.entryId+' · '+p.curriculum.version+(p.curriculum.discipline?' · '+p.curriculum.discipline:'')));if(p.axes.length)children.push(line('Ejes seleccionados por el docente: '+p.axes.map(a=>a.label).join('; ')));
+ children.push(new Paragraph({text:'Trazabilidad curricular',heading:HeadingLevel.HEADING_2}),line(p.sourceStatus),line(p.reference));if(p.source)children.push(line(p.source));if(p.curriculum){children.push(line('Referencia MentorIA: '+p.curriculum.entryId+' · '+p.curriculum.version+(p.curriculum.discipline?' · '+p.curriculum.discipline:'')));children.push(line('Estado editorial: '+p.curriculum.editorialState+' · Secuencia '+p.curriculum.progression.track+' / paso '+p.curriculum.progression.step));}if(p.axes.length)children.push(line('Ejes seleccionados por el docente: '+p.axes.map(a=>a.label).join('; ')));
  children.push(line('Material original editable. Revisar pertinencia, accesibilidad y contexto antes de aplicar.'));
  return Packer.toBuffer(new Document({creator:'MentorIA',title:doc.title,sections:[{properties:{page:{margin:{top:1100,bottom:1000,left:1000,right:1000}}},headers:{default:new Header({children:[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:'MentorIA | Material docente',color:'7139A4',size:18})]})]})},footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:'Página ',size:18}),new TextRun({children:[PageNumber.CURRENT],size:18})]})]})},children}]}));
 }
