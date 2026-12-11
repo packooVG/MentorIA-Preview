@@ -1,0 +1,19 @@
+{
+  "id": "/offline/",
+  "name": "MentorIA · Aula sin conexión",
+  "short_name": "MentorIA Offline",
+  "start_url": "/offline/",
+  "scope": "/offline/",
+  "display": "standalone",
+  "background_color": "#f6f2f9",
+  "theme_color": "#7139a4",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "/offline/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
