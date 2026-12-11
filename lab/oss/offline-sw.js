@@ -14,7 +14,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k o
 self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url);
  if(r.method!=='GET'||u.origin!==self.location.origin||u.search||!allowed.has(u.pathname)||r.headers.has('authorization')||r.headers.has('range'))return;
- event.respondWith((async()=>{const cache=await caches.open(CACHE),hit=await cache.match(u.pathname);return hit||new Response('Recurso offline no disponible. Conecta y reinstala.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})})());
+ event.respondWith((async()=>{const hit=await caches.match(u.pathname,{cacheName:CACHE});return hit||new Response('Recurso offline no disponible. Conecta y reinstala.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})})());
 });
 // Updates wait for all controlled clients to close. No unconditional skipWaiting.
 self.addEventListener('message',event=>{if(event.data?.type==='VERSION')event.ports[0]?.postMessage({version:VERSION,assets:ASSETS.length})});
