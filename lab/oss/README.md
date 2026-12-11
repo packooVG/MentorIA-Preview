@@ -1,0 +1,3 @@
+# MentorIA OSS / SEC laboratory
+
+Synthetic fixtures only. This branch is not deployed and does not contain private bank or real student data. Do not merge into production before gate certification. Exact direct pins are candidates, not a resolved lock. First resolve with `npm install --package-lock-only --ignore-scripts --no-audit`; inspect and commit lock before production. Scan lock with npm audit and OSV before executing dependencies. `npm ci --ignore-scripts`, `npm run inventory`, `npx --no-install playwright install chromium`, `npm test`. Use an isolated runner with no secrets. CI generates reports; direct candidate SBOM is not a full dependency SBOM. Do not publish reports containing private paths or private dependencies. No payment code.
