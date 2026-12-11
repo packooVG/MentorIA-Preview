@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const el=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const msg=t=>$('eval-status').textContent=t;
-const db=new Dexie('MentorIA_DocumentStudio_QA_v1');db.version(1).stores({materials:'id,updated',students:'code'});db.version(2).stores({evaluations:'[revision+code],revision,code'});
+const db=new Dexie('MentorIA_DocumentStudio_QA_v1');db.version(1).stores({materials:'id,updated',students:'code'});db.version(2).stores({evaluations:'[revision+code],revision,code'});db.version(3).stores({classrooms:'id'});
 let ins=null,epoch=0,busy=false;
 async function api(path,input){const r=await fetch(path,input===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});if(!r.ok)throw Error('Solicitud rechazada');return r}
 const state=()=>({resourceId:ins.resourceId,mode:ins.mode});
