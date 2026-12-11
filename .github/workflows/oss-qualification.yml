@@ -1,0 +1,46 @@
+name: MentorIA OSS isolated qualification
+on:
+  push:
+    branches: [development/mi-oss-001-sec-001]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: lab/oss
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Resolve exact direct pins (no scripts)
+        run: |
+          mkdir -p reports
+          npm install --package-lock-only --ignore-scripts --no-audit
+          cp package-lock.json reports/package-lock.json
+      - name: npm advisory gate
+        run: npm audit --audit-level=moderate --json > reports/npm-audit.json
+      - name: OSV advisory gate
+        run: |
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/src:ro" ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde scan source --lockfile=/src/package-lock.json --format=json > reports/osv.json
+      - name: Install without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit
+      - name: Generate CycloneDX SBOM and license inventory
+        run: |
+          npm sbom --sbom-format=cyclonedx > reports/SBOM.cdx.json
+          npm run inventory
+      - name: Functional and accessibility smoke tests
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          npm test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: oss-qualification-reports
+          path: lab/oss/reports/
+          retention-days: 7
