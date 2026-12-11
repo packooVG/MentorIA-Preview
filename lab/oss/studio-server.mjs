@@ -35,7 +35,7 @@ export function sortRows(input){
  const table=createTable({data:rows,columns:[{accessorKey:'code'},{accessorKey:'average',accessorFn:r=>r.average??undefined,sortUndefined:'last'}],state:{sorting:[{id:input.key,desc:input.desc}]},onStateChange:()=>{},renderFallbackValue:null,getCoreRowModel:getCoreRowModel(),getSortedRowModel:getSortedRowModel()});
  return table.getSortedRowModel().rows.map(r=>r.original);
 }
-async function body(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw Error('JSON requerido');let chunks=[],n=0;for await(const c of req){n+=c.length;if(n>((req.url.startsWith('/class-')||req.url.startsWith('/learning-')||req.url==='/pro-verify')?12000000:64000))throw Error('Solicitud demasiado grande');chunks.push(c)}return JSON.parse(Buffer.concat(chunks).toString('utf8'))}
+async function body(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw Error('JSON requerido');let chunks=[],n=0;for await(const c of req){n+=c.length;if(n>(req.url==='/pro-verify'?12000000:(req.url.startsWith('/class-')||req.url.startsWith('/learning-'))?3000000:64000))throw Error('Solicitud demasiado grande');chunks.push(c)}return JSON.parse(Buffer.concat(chunks).toString('utf8'))}
 export function studioServer(){return http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
  const host=req.headers.host;if(!/^127\.0\.0\.1:\d+$/.test(host??'')){res.writeHead(403).end();return}
