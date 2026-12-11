@@ -14,7 +14,7 @@ const round=n=>Math.round(n*100)/100;
 const phases={'1':'3','2':'3','3':'4','4':'4','5':'5','6':'5'};
 const validGrade=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=10&&Math.abs(v*100-Math.round(v*100))<1e-7;
 export function validateGroup(raw){
- check(raw&&code(raw.id)&&Object.hasOwn(phases,raw.grade));
+ check(raw&&code(raw.id)&&typeof raw.grade==='string'&&Object.hasOwn(phases,raw.grade));
  const students=list(raw.students,60);check(students.every(code));unique(students,x=>x);
  const periods=list(raw.periods,6).map(p=>{check(p&&key(p.id)&&short(p.label,50)&&date(p.start)&&date(p.end)&&p.start<=p.end);const categories=list(p.categories,8).map(c=>{check(c&&key(c.id)&&short(c.label,50)&&Number.isInteger(c.weight)&&c.weight>0&&c.weight<=100);return {id:c.id,label:c.label,weight:c.weight}});check(categories.length>0&&categories.reduce((a,c)=>a+c.weight,0)===100);unique(categories,c=>c.id);return {id:p.id,label:p.label,start:p.start,end:p.end,categories}});
  unique(periods,p=>p.id);for(let i=0;i<periods.length;i++)for(let j=i+1;j<periods.length;j++)check(periods[i].end<periods[j].start||periods[j].end<periods[i].start);
@@ -51,9 +51,8 @@ export function reinforce(raw,evidenceId){
 export function evalImport(raw,periodId,dateValue,record){
  const g=validateGroup(raw),ins=instrument(record.resourceId,record.mode);
  check(g.students.includes(record.code)&&ins.grade===g.grade&&record.revision===ins.revision);
- const id='ev-'+record.code.slice(3)+'-'+ins.revision.slice(0,6); // one snapshot per instrument/mode/student/period, id assigned below
  const result=evaluate(record);
- const e={id:('e'+String(g.evidence.length+1)+'-'+id).slice(0,24),periodId,code:record.code,date:dateValue,kind:'evaluacion',entryId:ins.entryId,note:'Valoración '+ins.mode+' importada; '+result.observed+'/'+result.total+' observaciones. No es calificación.',assessment:record};
+ const e={id:'pending',periodId,code:record.code,date:dateValue,kind:'evaluacion',entryId:ins.entryId,note:'Valoración '+ins.mode+' importada; '+result.observed+'/'+result.total+' observaciones. No es calificación.',assessment:record};
  const existing=g.evidence.find(x=>x.periodId===periodId&&x.code===record.code&&x.assessment?.revision===record.revision);
  if(existing)e.id=existing.id;else{let n=g.evidence.length+1;while(g.evidence.some(x=>x.id==='import-'+n))n++;e.id='import-'+n}
  return validateGroup({...g,evidence:[...g.evidence.filter(x=>x.id!==e.id),e]});
