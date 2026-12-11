@@ -11,10 +11,13 @@ const active=()=>group?.periods.find(p=>p.id===period);
 async function persist(next){const valid=await(await api('/class-validate',next)).json();await db.transaction('rw',db.classrooms,async()=>{const old=await db.classrooms.get(valid.id);if(!old||JSON.stringify(old)!==JSON.stringify(group))throw Error('Conflicto de edición');const others=await db.classrooms.toArray();if(others.some(g=>g.id!==valid.id&&g.students.some(c=>valid.students.includes(c))))throw Error('Código duplicado entre grupos');await db.classrooms.put(valid)});group=valid;await render()}
 async function loadGroups(wanted){const groups=await db.classrooms.toArray();options('group',groups.map(g=>[g.id,g.id+' · '+g.grade+'°']),wanted);group=groups.find(g=>g.id===$('group').value)||null;period=null;await render()}
 function btn(t,fn){const b=el('button',t);b.type='button';b.onclick=()=>run(fn);return b}
+function fillCurrent(){if(!group||!active()||!currentCode())return;const r=group.grades.find(x=>x.periodId===period&&x.code===currentCode()&&x.categoryId===$('category').value);$('grade-value').value=r?.value??'';const a=group.attendance.find(x=>x.periodId===period&&x.code===currentCode()&&x.date===$('attendance-date').value);$('attendance-status').value=a?.status??'P';}
+$('category').onchange=fillCurrent;$('attendance-date').onchange=fillCurrent;
 function updateRow(rows,row,match){return [...rows.filter(r=>!match(r)),row]}
 async function render(){ $('class-work').hidden=!group;if(!group)return;options('period',group.periods.map(p=>[p.id,p.label]),period);period=$('period').value;const p=active();options('member-select',group.students.map(c=>[c,c]),currentCode());$('member-list').replaceChildren(...group.students.map(c=>el('li',c)));$('class-records').hidden=!p||!group.students.length;if(!p||!group.students.length)return;
  const code=currentCode();options('category',p.categories.map(c=>[c.id,c.label+' · '+c.weight+'%']),$('category').value);
  for(const k of ['attendance-date','evidence-date','plan-due']){const f=$(k);f.min=p.start;f.max=p.end;if(!f.value||f.value<p.start||f.value>p.end)f.value=p.start;}
+ fillCurrent();
  const entries=catalog.entries.filter(e=>['3','4','5'].includes(e.phase)&&e.grade===group.grade);
  options('entry',entries.map(e=>[e.id,e.topic+' · '+e.field]),$('entry').value);
  const ev=group.evidence.filter(e=>e.periodId===period&&e.code===code);options('plan-evidence',ev.map(e=>[e.id,e.date+' · '+e.note]),$('plan-evidence').value);$('evidence-list').replaceChildren(...ev.map(e=>el('li',e.date+' · '+e.kind+' · '+e.note+' · '+catalog.entries.find(x=>x.id===e.entryId)?.topic)));
