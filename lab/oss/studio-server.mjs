@@ -1,6 +1,6 @@
 import http from 'node:http';
 import {pilot,buildPack,exportDoc,exportZip} from './lesson-pack.mjs';
-import {catalog} from './curriculum.mjs';
+import {catalog,excellenceAudit} from './curriculum.mjs';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,AlignmentType} from 'docx';
@@ -36,6 +36,7 @@ export function studioServer(){return http.createServer(async(req,res)=>{
  try{
   const routes={'/':['studio.html','text/html; charset=utf-8'],'/app.mjs':['studio-client.mjs','text/javascript; charset=utf-8'],'/style.css':['studio.css','text/css'],'/dexie.js':['node_modules/dexie/dist/dexie.js','text/javascript; charset=utf-8'],'/pack':['pack.html','text/html; charset=utf-8'],'/pack-client.mjs':['pack-client.mjs','text/javascript; charset=utf-8']};
   if(req.method==='GET'&&Object.hasOwn(routes,req.url)){const [file,mime]=routes[req.url];res.writeHead(200,{'Content-Type':mime});res.end(await readFile(new URL(file,base)));return}
+  if(req.method==='GET'&&req.url==='/academic-audit'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(excellenceAudit));return;}
   if(req.method==='GET'&&req.url==='/curriculum'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(catalog()));return;}
   if(req.method==='GET'&&req.url==='/pack-pilot'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(pilot));return;}
   if(req.method==='POST'&&['/word','/sort','/pack-preview','/pack-doc','/pack-zip'].includes(req.url)){
