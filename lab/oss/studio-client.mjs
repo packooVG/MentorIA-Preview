@@ -1,0 +1,24 @@
+const $=id=>document.getElementById(id);
+const msg=t=>$('status').textContent=t;
+const db=new Dexie('MentorIA_DocumentStudio_QA_v1');db.version(1).stores({materials:'id,updated',students:'code'});
+const templates={'Planeación':'Objetivo / PDA:\nInicio:\nDesarrollo:\nCierre:\nEvidencia:\nAdecuaciones:\nEvaluación:','Rúbrica':'Comprensión del tema\nAplicación del aprendizaje\nComunicación de evidencias','Lista de cotejo':'Identifica ideas clave\nAplica el aprendizaje\nExplica el procedimiento','Actividad':'Objetivo:\nMateriales:\nInstrucciones:\nEvidencia:','Guía de evaluación':'Objetivo:\nPreguntas:\nCriterios:\nRetroalimentación:','Informe':'Contexto:\nEvidencias:\nObservaciones:\nAcuerdos:','Comunicado':'Asunto:\nMensaje:\nFecha:\nAtentamente:'};
+let selected=null,key='code',desc=false;
+const el=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
+const btn=(t,fn)=>{const b=el('button',t);b.type='button';b.onclick=()=>run(fn);return b};
+async function run(fn){try{await fn()}catch(e){msg('No se completó la operación. Revisa los datos o el almacenamiento local.');console.error(e)}}
+const fields=()=>({kind:$('kind').value,title:$('title').value.trim(),text:$('text').value.trim()});
+const valid=m=>m.title&&m.title.length<=180&&m.text&&m.text.length<=20000&&Object.hasOwn(templates,m.kind);
+async function api(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error('Solicitud rechazada');return r}
+function download(name,blob){const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function library(){const root=$('library');root.replaceChildren();const ms=await db.materials.orderBy('updated').reverse().toArray();if(!ms.length)root.append(el('li','Sin materiales guardados'));for(const m of ms){const li=el('li',m.title+' · '+m.kind+' ');li.append(btn('Editar '+m.title,async()=>{selected=m.id;$('kind').value=m.kind;$('title').value=m.title;$('text').value=m.text;msg('Material cargado')}),btn('Eliminar '+m.title,async()=>{await db.materials.delete(m.id);if(selected===m.id)selected=null;await library();msg('Material eliminado')}));root.append(li)}}
+$('template').onclick=()=>{selected=null;$('text').value=templates[$('kind').value];msg('Plantilla editable insertada')};
+$('material').onsubmit=e=>{e.preventDefault();run(async()=>{const m=fields();if(!valid(m))return msg('Completa título y contenido');if(!selected&&await db.materials.count()>=100)return msg('Máximo 100 materiales');selected=selected||crypto.randomUUID();await db.materials.put({...m,id:selected,updated:Date.now()});await library();msg('Material guardado')})};
+$('word').onclick=()=>run(async()=>{const m=fields();if(!valid(m))return msg('Completa título y contenido');const r=await api('/word',m);download('MentorIA-material.docx',await r.blob());msg('Documento Word generado')});
+async function render(){const rows=await db.students.toArray();const data=await (await api('/sort',{rows,key,desc})).json();const out=$('rows');out.replaceChildren();for(const r of data){const tr=el('tr');for(const v of [r.code,...r.scores,r.average])tr.append(el('td',v??'—'));const td=el('td');td.append(btn('Eliminar '+r.code,async()=>{await db.students.delete(r.code);await render();msg('Registro eliminado')}));tr.append(td);out.append(tr)}}
+$('student').onsubmit=e=>{e.preventDefault();run(async()=>{const code=$('code').value.trim(),scores=['s1','s2','s3'].map(id=>$(id).value===''?null:Number($(id).value));if(!/^QA-[A-Za-z0-9_-]{1,12}$/.test(code)||scores.some(n=>n!==null&&(!Number.isFinite(n)||n<0||n>10)))return msg('Código o calificación inválida');if(!await db.students.get(code)&&await db.students.count()>=60)return msg('Máximo 60 códigos QA');await db.students.put({code,scores});await render();msg('Registro QA guardado')})};
+function sort(k){if(key===k)desc=!desc;else{key=k;desc=false}return render()}
+$('sort-code').onclick=()=>run(()=>sort('code'));$('sort-average').onclick=()=>run(()=>sort('average'));
+function csv(v){let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+$('csv').onclick=()=>run(async()=>{const rows=await (await api('/sort',{rows:await db.students.toArray(),key,desc})).json();const data=[['Código','Eval 1','Eval 2','Eval 3','Promedio'],...rows.map(r=>[r.code,...r.scores,r.average])];download('MentorIA-QA.csv',new Blob(['\uFEFF'+data.map(r=>r.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))});
+$('clear').onclick=()=>run(async()=>{if(!confirm('¿Borrar todos los datos locales de Document Studio?'))return;await db.transaction('rw',db.materials,db.students,async()=>{await db.materials.clear();await db.students.clear()});selected=null;await library();await render();msg('Datos borrados')});
+run(async()=>{await library();await render();msg('Document Studio listo')});
