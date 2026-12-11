@@ -1,7 +1,7 @@
-name: MentorIA Native Integration Document Studio
+name: MentorIA Premium Document and Lesson Pack
 on:
   push:
-    branches: [development/mi-oss-002-document-studio]
+    branches: [development/mi-tools-005-1-008-lesson-pack]
 permissions:
   contents: read
 jobs:
@@ -53,10 +53,10 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium
           set -o pipefail
-          node --test smoke.mjs studio.test.mjs 2>&1 | tee reports/functional.log
+          node --test smoke.mjs studio.test.mjs lesson-pack.test.mjs 2>&1 | tee reports/functional.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: native-document-studio-reports
+          name: premium-lesson-pack-reports
           path: lab/oss/reports/
           retention-days: 7
