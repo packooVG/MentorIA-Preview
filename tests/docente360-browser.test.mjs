@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+const files={'/development/teacher-studio.html':['teacher-studio.html','text/html; charset=utf-8'],'/development/docente360-core.mjs':['docente360-core.mjs','text/javascript; charset=utf-8']};
+const server=createServer(async(req,res)=>{try{const f=files[req.url];if(!f){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':f[1]});res.end(await readFile(new URL('../development/'+f[0],import.meta.url)))}catch{res.writeHead(500).end()}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await chromium.launch({headless:true});
+try{
+const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:'+server.address().port+'/development/teacher-studio.html');
+await page.locator('[name=grade]').fill('3 A');await page.locator('[name=topic]').fill('Fracciones');await page.locator('[name=goal]').fill('Representar fracciones');
+await page.getByRole('button',{name:'Generar borrador editable'}).click();
+assert.match(await page.locator('#output').inputValue(),/DESARROLLO \(30 min\)/);
+await page.locator('#saveDoc').click();assert.equal(await page.locator('#nDocs').textContent(),'1');
+await page.reload();await page.getByRole('button',{name:'Abrir',exact:true}).click();assert.match(await page.locator('#output').inputValue(),/Fracciones/);
+await page.locator('[data-tab=assessment]').click();
+for(const select of await page.locator('#rubricInputs select').all())await select.selectOption('4');
+await page.getByRole('button',{name:'Calcular resultado'}).click();assert.match(await page.locator('#rubricResult').textContent(),/16\/16 puntos · 100%/);
+await page.locator('[data-tab=classroom]').click();
+await page.locator('[name=name]').fill('3 A');await page.locator('[name=count]').fill('3');await page.getByRole('button',{name:'Crear grupo'}).click();
+await page.getByLabel('Asistencia E001').selectOption('P');await page.getByLabel('Asistencia E002').selectOption('A');
+await page.getByLabel('Calificación E001').fill('0');await page.getByLabel('Calificación E002').fill('10');
+await page.getByRole('button',{name:'Guardar registros'}).click();assert.match(await page.locator('#groupStats').textContent(),/50%.*5\.00/);
+await page.reload();await page.locator('[data-tab=classroom]').click();assert.equal(await page.getByLabel('Calificación E001').inputValue(),'0');assert.equal(await page.getByLabel('Asistencia E002').inputValue(),'A');
+const dl=page.waitForEvent('download');await page.locator('#csv').click();assert.equal((await dl).suggestedFilename(),'MentorIA-registros-ficticios.csv');
+page.on('dialog',d=>d.accept());await page.locator('#reset').click();assert.equal(await page.locator('#nDocs').textContent(),'0');assert.equal(await page.locator('#nGroups').textContent(),'0');assert.deepEqual(errors,[]);
+console.log('MI_DOCENTE360_BROWSER_PASS: mobile, material, reload, rubric, group, records, CSV, reset');
+}finally{await browser.close();await new Promise(r=>server.close(r))}
