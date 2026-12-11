@@ -1,7 +1,7 @@
-name: MentorIA Interactive Classroom Resource Factory
+name: MentorIA Smart Evaluation Scanner
 on:
   push:
-    branches: [development/mi-tools-009-interactive-classroom]
+    branches: [development/mi-tools-010-smart-scanner]
 permissions:
   contents: read
 jobs:
@@ -53,10 +53,10 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium
           set -o pipefail
-          node --test smoke.mjs studio.test.mjs lesson-pack.test.mjs curriculum.test.mjs academic-factory.test.mjs academic-excellence.test.mjs evaluation.test.mjs classroom.test.mjs learning-intelligence.test.mjs interactive.test.mjs 2>&1 | tee reports/functional.log
+          node --test smoke.mjs studio.test.mjs lesson-pack.test.mjs curriculum.test.mjs academic-factory.test.mjs academic-excellence.test.mjs evaluation.test.mjs classroom.test.mjs learning-intelligence.test.mjs interactive.test.mjs scanner.test.mjs 2>&1 | tee reports/functional.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: interactive-classroom-reports
+          name: smart-scanner-reports
           path: lab/oss/reports/
           retention-days: 7
