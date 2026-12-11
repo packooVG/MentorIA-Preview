@@ -1,7 +1,7 @@
-name: MentorIA OSS isolated qualification
+name: MentorIA Secure Core Certification
 on:
   push:
-    branches: [development/mi-oss-001-sec-001]
+    branches: [development/mi-oss-001-1-secure-core]
 permissions:
   contents: read
 jobs:
@@ -18,11 +18,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Resolve exact direct pins (no scripts)
+      - name: Validate fixed lock and generate SBOM (no scripts)
         id: resolve
         run: |
           mkdir -p reports
-          npm install --package-lock-only --ignore-scripts --no-audit
+          node -e 'const l=require("./package-lock.json"),p=require("./package.json"); for(const k of ["dependencies","devDependencies"]) { const a=p[k],b=l.packages[""][k]; if(Object.keys(a).length!==Object.keys(b).length||Object.keys(a).some(x=>a[x]!==b[x])) throw Error("Manifest/lock mismatch"); } if(Object.keys(l.packages).some(x=>/\/pptxgenjs$|\/image-size$/.test(x))) throw Error("Quarantined dependency present"); console.log("FIXED_LOCK_PACKAGES",Object.keys(l.packages).length-1);'
+          sha256sum package-lock.json > reports/lock.sha256
           cp package-lock.json reports/package-lock.json
           npm sbom --package-lock-only --sbom-format=cyclonedx > reports/SBOM.lock.cdx.json
           node -e 'const b=require("./reports/SBOM.lock.cdx.json"); console.log("SBOM_LOCK_COMPONENTS",b.components.length)'
@@ -47,13 +48,15 @@ jobs:
         run: |
           npm sbom --sbom-format=cyclonedx > reports/SBOM.cdx.json
           npm run inventory
+          sha256sum -c reports/lock.sha256
       - name: Functional and accessibility smoke tests
         run: |
           npx --no-install playwright install --with-deps chromium
-          npm test
+          set -o pipefail
+          npm test 2>&1 | tee reports/functional.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: oss-qualification-reports
+          name: secure-core-reports
           path: lab/oss/reports/
           retention-days: 7
