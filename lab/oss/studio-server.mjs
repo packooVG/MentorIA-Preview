@@ -36,7 +36,8 @@ export function studioServer(){return http.createServer(async(req,res)=>{
  const host=req.headers.host;if(!/^127\.0\.0\.1:\d+$/.test(host??'')){res.writeHead(403).end();return}
  try{
   const routes={'/':['studio.html','text/html; charset=utf-8'],'/app.mjs':['studio-client.mjs','text/javascript; charset=utf-8'],'/style.css':['studio.css','text/css'],'/dexie.js':['node_modules/dexie/dist/dexie.js','text/javascript; charset=utf-8'],'/pack':['pack.html','text/html; charset=utf-8'],'/pack-client.mjs':['pack-client.mjs','text/javascript; charset=utf-8'],'/evaluation':['evaluation.html','text/html; charset=utf-8'],'/evaluation-client.mjs':['evaluation-client.mjs','text/javascript; charset=utf-8']};
-  if(req.method==='GET'&&Object.hasOwn(routes,req.url)){const [file,mime]=routes[req.url];res.writeHead(200,{'Content-Type':mime});res.end(await readFile(new URL(file,base)));return}
+  const routePath=req.url.split('?')[0];
+  if(req.method==='GET'&&Object.hasOwn(routes,routePath)){const [file,mime]=routes[routePath];res.writeHead(200,{'Content-Type':mime});res.end(await readFile(new URL(file,base)));return}
   if(req.method==='GET'&&req.url==='/eval-list'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(listInstruments()));return;}
   if(req.method==='GET'&&req.url==='/academic-audit'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(excellenceAudit));return;}
   if(req.method==='GET'&&req.url==='/curriculum'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(catalog()));return;}
