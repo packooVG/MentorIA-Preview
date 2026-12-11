@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import M from '../development/docente360-core.mjs';
+import { readFileSync } from 'node:fs';
+const sample={grade:'3 A',topic:'Fracciones',goal:'Representar fracciones',minutes:53,evidence:'Representación gráfica'};
+let n=0;function check(label,fn){fn();console.log('PASS '+label);n++}
+for(const mode of M.modes)check(mode,()=>assert.ok(M.material({...sample,mode}).includes(sample.evidence)));
+check('duración',()=>assert.match(M.material({...sample,mode:M.modes[0]}),/DESARROLLO \(31 min\)/));
+check('tema obligatorio',()=>assert.throws(()=>M.material({...sample,mode:M.modes[0],topic:''})));
+check('duración inválida',()=>assert.throws(()=>M.material({...sample,mode:M.modes[0],minutes:0})));
+check('rúbrica',()=>assert.equal(M.grade([4,3,2,1]).percent,63));
+check('rúbrica inválida',()=>assert.throws(()=>M.grade([0])));
+check('grupo',()=>assert.deepEqual(M.group('3 A',3).ids,['E001','E002','E003']));
+check('grupo max',()=>assert.throws(()=>M.roster(61)));
+check('grupo fraccionario',()=>assert.throws(()=>M.roster(2.2)));
+check('fecha',()=>assert.equal(M.date('2026-12-10'),'2026-12-10'));
+check('fecha imposible',()=>assert.throws(()=>M.date('2026-02-30')));
+check('asistencia',()=>assert.equal(M.attendance(['E001','E002','E003','E004'],{E001:'P',E002:'T',E003:'A'}).rate,67));
+check('sin asistencia',()=>assert.equal(M.attendance(['E001'],{}).rate,null));
+check('asistencia inválida',()=>assert.throws(()=>M.attendance(['E001'],{E001:'X'})));
+check('calificaciones cero',()=>assert.equal(M.grades(['a','b','c'],{a:0,b:10,c:''}).avg,5));
+check('calificación inválida',()=>assert.throws(()=>M.grades(['a'],{a:11})));
+check('CSV fórmulas',()=>assert.equal(M.csv([['=1+1','a"b']]),'"\'=1+1","a""b"'));
+check('CSV saltos',()=>assert.equal(M.csv([[1],[2]]),'"1"\r\n"2"'));
+const html=readFileSync(new URL('../development/teacher-studio.html',import.meta.url),'utf8');
+check('module wiring',()=>assert.ok(html.includes('import M from "./docente360-core.mjs"')));
+check('no external requests in module',()=>assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(/.test(html)));
+console.log('MI_DOCENTE360_CORE_PASS '+n);
