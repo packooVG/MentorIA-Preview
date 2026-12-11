@@ -1,0 +1,204 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "MentorIA OSS lab candidate inventory",
+      "version": "0.1.0"
+    },
+    "properties": [
+      {
+        "name": "mentoria:status",
+        "value": "direct candidate inventory only; no resolved lockfile or installation"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "docx",
+      "version": "9.16.2",
+      "bom-ref": "pkg:npm/docx@9.16.2",
+      "purl": "pkg:npm/docx@9.16.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dolanmiu/docx"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pptxgenjs",
+      "version": "4.0.1",
+      "bom-ref": "pkg:npm/pptxgenjs@4.0.1",
+      "purl": "pkg:npm/pptxgenjs@4.0.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gitbrent/PptxGenJS"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "dexie",
+      "version": "4.4.4",
+      "bom-ref": "pkg:npm/dexie@4.4.4",
+      "purl": "pkg:npm/dexie@4.4.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dexie/Dexie.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@tanstack/react-table",
+      "version": "8.21.3",
+      "bom-ref": "pkg:npm/%40tanstack/react-table@8.21.3",
+      "purl": "pkg:npm/%40tanstack/react-table@8.21.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/TanStack/table"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "version": "19.2.8",
+      "bom-ref": "pkg:npm/react@19.2.8",
+      "purl": "pkg:npm/react@19.2.8",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/facebook/react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.2.8",
+      "bom-ref": "pkg:npm/react-dom@19.2.8",
+      "purl": "pkg:npm/react-dom@19.2.8",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/facebook/react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "playwright",
+      "version": "1.65.2",
+      "bom-ref": "pkg:npm/playwright@1.65.2",
+      "purl": "pkg:npm/playwright@1.65.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/playwright"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "axe-core",
+      "version": "4.14.1",
+      "bom-ref": "pkg:npm/axe-core@4.14.1",
+      "purl": "pkg:npm/axe-core@4.14.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dequelabs/axe-core"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "osv-scanner",
+      "version": "2.7.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/google/osv-scanner"
+        }
+      ],
+      "properties": [
+        {
+          "name": "container:digest",
+          "value": "sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde"
+        }
+      ]
+    }
+  ]
+}
