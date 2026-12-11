@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const msg=t=>$('status').textContent=t;
-const db=new Dexie('MentorIA_DocumentStudio_QA_v1');db.version(1).stores({materials:'id,updated',students:'code'});
+const db=new Dexie('MentorIA_DocumentStudio_QA_v1');db.version(1).stores({materials:'id,updated',students:'code'});db.version(2).stores({evaluations:'[revision+code],revision,code'});
 const templates={'Planeación':'Objetivo / PDA:\nInicio:\nDesarrollo:\nCierre:\nEvidencia:\nAdecuaciones:\nEvaluación:','Rúbrica':'Comprensión del tema\nAplicación del aprendizaje\nComunicación de evidencias','Lista de cotejo':'Identifica ideas clave\nAplica el aprendizaje\nExplica el procedimiento','Actividad':'Objetivo:\nMateriales:\nInstrucciones:\nEvidencia:','Guía de evaluación':'Objetivo:\nPreguntas:\nCriterios:\nRetroalimentación:','Informe':'Contexto:\nEvidencias:\nObservaciones:\nAcuerdos:','Comunicado':'Asunto:\nMensaje:\nFecha:\nAtentamente:'};
 let selected=null,key='code',desc=false;
 const el=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
@@ -20,5 +20,5 @@ function sort(k){if(key===k)desc=!desc;else{key=k;desc=false}return render()}
 $('sort-code').onclick=()=>run(()=>sort('code'));$('sort-average').onclick=()=>run(()=>sort('average'));
 function csv(v){let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 $('csv').onclick=()=>run(async()=>{const rows=await (await api('/sort',{rows:await db.students.toArray(),key,desc})).json();const data=[['Código','Eval 1','Eval 2','Eval 3','Promedio'],...rows.map(r=>[r.code,...r.scores,r.average])];download('MentorIA-QA.csv',new Blob(['\uFEFF'+data.map(r=>r.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))});
-$('clear').onclick=()=>run(async()=>{if(!confirm('¿Borrar todos los datos locales de Document Studio?'))return;await db.transaction('rw',db.materials,db.students,async()=>{await db.materials.clear();await db.students.clear()});selected=null;await library();await render();msg('Datos borrados')});
+$('clear').onclick=()=>run(async()=>{if(!confirm('¿Borrar todos los datos locales de Document Studio?'))return;await db.transaction('rw',db.materials,db.students,db.evaluations,async()=>{await db.materials.clear();await db.students.clear();await db.evaluations.clear()});selected=null;await library();await render();msg('Datos borrados')});
 run(async()=>{await library();await render();msg('Document Studio listo')});
