@@ -10,11 +10,12 @@ const fail=()=>{throw Error('Contexto de seguimiento inválido')};
 function compatible(a,b){return JSON.stringify(a.categories.map(c=>[c.id,c.label,c.weight]).sort((x,y)=>x[0].localeCompare(y[0])))===JSON.stringify(b.categories.map(c=>[c.id,c.label,c.weight]).sort((x,y)=>x[0].localeCompare(y[0])))}
 export function dashboard(input){
  const g=validateGroup(input.group),p=g.periods.find(x=>x.id===input.periodId);
- if(!p||!date(input.asOf)||input.asOf<p.end)fail();
+ if(!p||!date(input.asOf)||input.asOf<p.start)fail();
  const s=summary(g,p.id),ev=g.evidence.filter(e=>e.periodId===p.id),plans=g.plans.filter(x=>x.periodId===p.id);
  const assessments=ev.filter(e=>e.assessment).map(e=>({e,result:evaluate(e.assessment)}));
+ const latest=new Map();for(const a of assessments){const k=a.e.code+'|'+a.result.revision;const old=latest.get(k);if(!old||a.e.date>old.e.date||(a.e.date===old.e.date&&a.e.id>old.e.id))latest.set(k,a);}
  const buckets=new Map();
- for(const {e,result:r} of assessments){
+ for(const {e,result:r} of latest.values()){
   const entry=getEntry(e.entryId);
   for(const c of r.matrix){
    const id=[r.revision,c.skill].join('|');
@@ -32,7 +33,7 @@ export function dashboard(input){
   const a=summary(g,prev.id),match=compatible(prev,p),pairs=match?s.rows.filter(r=>r.complete&&a.rows.find(x=>x.code===r.code)?.complete).map(r=>({code:r.code,before:a.rows.find(x=>x.code===r.code).weighted,after:r.weighted,delta:round(r.weighted-a.rows.find(x=>x.code===r.code).weighted)})):[];
   comparison={periodId:prev.id,label:prev.label,compatible:match,pairs,pairedCount:pairs.length,meanDelta:mean(pairs.map(r=>r.delta)),note:match?'Comparación descriptiva de notas completas de los mismos códigos y categorías/pesos iguales; no prueba progreso causal.':'Categorías o pesos diferentes: no se calcula variación de calificación.',previousAttendance:{rate:a.attendanceRate,observed:a.attendanceObserved,pending:a.attendancePending},currentAttendance:{rate:s.attendanceRate,observed:s.attendanceObserved,pending:s.attendancePending}};
  }
- return {version:REV,curriculumVersion:VERSION,groupId:g.id,grade:g.grade,period:p,asOf:input.asOf,students,criteria,fields,interventions,comparison,totals:{students:s.count,completeGrades:s.complete,meanGrade:s.mean,attendanceRate:s.attendanceRate,attendanceObserved:s.attendanceObserved,attendancePending:s.attendancePending,evidence:ev.length,assessments:assessments.length,withoutEvidence:students.filter(r=>!r.evidence).length,open:interventions.filter(x=>x.status!=='cerrado').length,closed:interventions.filter(x=>x.status==='cerrado').length,overdue:interventions.filter(x=>x.overdue).length},note:'Datos sintéticos. Corte posterior o igual al cierre del periodo; los estados son actuales, no históricos. Padrón actual compartido entre periodos; no inferir altas/bajas históricas. Cada criterio se agrupa por revisión y modalidad, sin combinar instrumentos distintos. No es diagnóstico clínico, calificación oficial ni prueba de impacto.'};
+ return {version:REV,curriculumVersion:VERSION,groupId:g.id,grade:g.grade,period:p,asOf:input.asOf,students,criteria,fields,interventions,comparison,totals:{students:s.count,completeGrades:s.complete,meanGrade:s.mean,attendanceRate:s.attendanceRate,attendanceObserved:s.attendanceObserved,attendancePending:s.attendancePending,evidence:ev.length,assessments:assessments.length,withoutEvidence:students.filter(r=>!r.evidence).length,open:interventions.filter(x=>x.status!=='cerrado').length,closed:interventions.filter(x=>x.status==='cerrado').length,overdue:interventions.filter(x=>x.overdue).length},note:'Datos sintéticos. Fecha de referencia únicamente para vencimientos; todas las demás métricas usan los registros actuales del periodo, no una reconstrucción histórica. Una valoración por código y revisión: la de fecha más reciente, con desempate por ID. Padrón actual compartido entre periodos; no inferir altas/bajas históricas. Cada criterio se agrupa por revisión y modalidad, sin combinar instrumentos distintos. No es diagnóstico clínico, calificación oficial ni prueba de impacto.'};
 }
 const line=t=>new Paragraph({text:String(t),spacing:{after:100}});
 const table=rows=>new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:rows.map((r,i)=>new TableRow({tableHeader:i===0,children:r.map(v=>new TableCell({children:[line(v??'—')]}))}))});
