@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {dashboard,dashboardReport} from './learning-intelligence.mjs';
 import {pilot,buildPack,exportDoc,exportZip} from './lesson-pack.mjs';
 import {validateGroup,summary as classSummary,reinforce,evalImport,report as classReport} from './classroom.mjs';
 import {catalog,excellenceAudit} from './curriculum.mjs';
@@ -31,22 +32,24 @@ export function sortRows(input){
  const table=createTable({data:rows,columns:[{accessorKey:'code'},{accessorKey:'average',accessorFn:r=>r.average??undefined,sortUndefined:'last'}],state:{sorting:[{id:input.key,desc:input.desc}]},onStateChange:()=>{},renderFallbackValue:null,getCoreRowModel:getCoreRowModel(),getSortedRowModel:getSortedRowModel()});
  return table.getSortedRowModel().rows.map(r=>r.original);
 }
-async function body(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw Error('JSON requerido');let chunks=[],n=0;for await(const c of req){n+=c.length;if(n>(req.url.startsWith('/class-')?3000000:64000))throw Error('Solicitud demasiado grande');chunks.push(c)}return JSON.parse(Buffer.concat(chunks).toString('utf8'))}
+async function body(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw Error('JSON requerido');let chunks=[],n=0;for await(const c of req){n+=c.length;if(n>((req.url.startsWith('/class-')||req.url.startsWith('/learning-'))?3000000:64000))throw Error('Solicitud demasiado grande');chunks.push(c)}return JSON.parse(Buffer.concat(chunks).toString('utf8'))}
 export function studioServer(){return http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
  const host=req.headers.host;if(!/^127\.0\.0\.1:\d+$/.test(host??'')){res.writeHead(403).end();return}
  try{
-  const routes={'/':['studio.html','text/html; charset=utf-8'],'/app.mjs':['studio-client.mjs','text/javascript; charset=utf-8'],'/style.css':['studio.css','text/css'],'/dexie.js':['node_modules/dexie/dist/dexie.js','text/javascript; charset=utf-8'],'/pack':['pack.html','text/html; charset=utf-8'],'/pack-client.mjs':['pack-client.mjs','text/javascript; charset=utf-8'],'/evaluation':['evaluation.html','text/html; charset=utf-8'],'/evaluation-client.mjs':['evaluation-client.mjs','text/javascript; charset=utf-8'],'/classroom':['classroom.html','text/html; charset=utf-8'],'/classroom-client.mjs':['classroom-client.mjs','text/javascript; charset=utf-8']};
+  const routes={'/':['studio.html','text/html; charset=utf-8'],'/app.mjs':['studio-client.mjs','text/javascript; charset=utf-8'],'/style.css':['studio.css','text/css'],'/dexie.js':['node_modules/dexie/dist/dexie.js','text/javascript; charset=utf-8'],'/pack':['pack.html','text/html; charset=utf-8'],'/pack-client.mjs':['pack-client.mjs','text/javascript; charset=utf-8'],'/evaluation':['evaluation.html','text/html; charset=utf-8'],'/evaluation-client.mjs':['evaluation-client.mjs','text/javascript; charset=utf-8'],'/classroom':['classroom.html','text/html; charset=utf-8'],'/classroom-client.mjs':['classroom-client.mjs','text/javascript; charset=utf-8'],'/learning':['learning.html','text/html; charset=utf-8'],'/learning-client.mjs':['learning-client.mjs','text/javascript; charset=utf-8']};
   const routePath=req.url.split('?')[0];
   if(req.method==='GET'&&Object.hasOwn(routes,routePath)){const [file,mime]=routes[routePath];res.writeHead(200,{'Content-Type':mime});res.end(await readFile(new URL(file,base)));return}
   if(req.method==='GET'&&req.url==='/eval-list'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(listInstruments()));return;}
   if(req.method==='GET'&&req.url==='/academic-audit'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(excellenceAudit));return;}
   if(req.method==='GET'&&req.url==='/curriculum'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(catalog()));return;}
   if(req.method==='GET'&&req.url==='/pack-pilot'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(pilot));return;}
-  if(req.method==='POST'&&['/word','/sort','/pack-preview','/pack-doc','/pack-zip','/eval-instrument','/eval-score','/eval-group','/eval-zip','/class-validate','/class-summary','/class-reinforce','/class-import','/class-report'].includes(req.url)){
+  if(req.method==='POST'&&['/word','/sort','/pack-preview','/pack-doc','/pack-zip','/eval-instrument','/eval-score','/eval-group','/eval-zip','/class-validate','/class-summary','/class-reinforce','/class-import','/class-report','/learning-summary','/learning-report'].includes(req.url)){
    if(req.headers.origin!=='http://'+host){res.writeHead(403).end();return}
    const input=await body(req);
-   if(req.url==='/class-report'){const bytes=await classReport(input.group,input.periodId);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-classroom-QA.docx"'}).end(bytes);}
+   if(req.url==='/learning-summary'){const result=dashboard(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
+   else if(req.url==='/learning-report'){const bytes=await dashboardReport(input);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-learning-QA.docx"'}).end(bytes);}
+   else if(req.url==='/class-report'){const bytes=await classReport(input.group,input.periodId);res.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename="MentorIA-classroom-QA.docx"'}).end(bytes);}
    else if(req.url.startsWith('/class-')){const result=req.url==='/class-validate'?validateGroup(input):req.url==='/class-summary'?classSummary(input.group,input.periodId):req.url==='/class-reinforce'?reinforce(input.group,input.evidenceId):evalImport(input.group,input.periodId,input.date,input.record);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
    else if(req.url==='/eval-instrument'||req.url==='/eval-score'||req.url==='/eval-group'){const result=req.url==='/eval-instrument'?instrument(input.resourceId,input.mode):req.url==='/eval-score'?evaluate(input):groupSummary(input);res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));}
    else if(req.url==='/eval-zip'){const bytes=await assessmentZip(input);res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="MentorIA-evaluacion.zip"'}).end(bytes);}
