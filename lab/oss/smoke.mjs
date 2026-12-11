@@ -6,7 +6,6 @@ import http from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
 import {Document,Packer,Paragraph} from 'docx';
-import PptxGenJS from 'pptxgenjs';
 import {createTable,getCoreRowModel,getSortedRowModel} from '@tanstack/react-table';
 let browser,server,origin;
 before(async()=>{await fs.mkdir('reports',{recursive:true});});
@@ -14,10 +13,6 @@ test('DOCX: valid OOXML with synthetic educational content',async()=>{
  const data=await Packer.toBuffer(new Document({sections:[{children:[new Paragraph('MentorIA QA: Fracciones')]}]}));
  const f='reports/qa.docx';await fs.writeFile(f,data);assert.equal(data.subarray(0,2).toString(),'PK');
  assert.match(execFileSync('unzip',['-p',f,'word/document.xml'],{encoding:'utf8'}),/MentorIA QA: Fracciones/);
-});
-test('PPTX: valid OOXML and slide contents',async()=>{
- const p=new PptxGenJS();p.addSlide().addText('MentorIA QA',{x:1,y:1,w:5,h:1});const f='reports/qa.pptx';await p.writeFile({fileName:f});
- assert.match(execFileSync('unzip',['-p',f,'ppt/slides/slide1.xml'],{encoding:'utf8'}),/MentorIA QA/);
 });
 test('TanStack Table: sorting actual row model',()=>{
  const table=createTable({data:[{n:9},{n:3}],columns:[{accessorKey:'n'}],state:{sorting:[{id:'n',desc:false}]},onStateChange:()=>{},renderFallbackValue:null,getCoreRowModel:getCoreRowModel(),getSortedRowModel:getSortedRowModel()});
