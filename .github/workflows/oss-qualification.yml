@@ -1,7 +1,7 @@
-name: MentorIA NEM Curriculum Graph
+name: MentorIA NEM Academic Knowledge Factory
 on:
   push:
-    branches: [development/mi-tools-002-curriculum-graph]
+    branches: [development/mi-tools-002-1-academic-factory]
 permissions:
   contents: read
 jobs:
@@ -53,10 +53,10 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium
           set -o pipefail
-          node --test smoke.mjs studio.test.mjs lesson-pack.test.mjs curriculum.test.mjs 2>&1 | tee reports/functional.log
+          node --test smoke.mjs studio.test.mjs lesson-pack.test.mjs curriculum.test.mjs academic-factory.test.mjs 2>&1 | tee reports/functional.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: nem-curriculum-graph-reports
+          name: nem-academic-factory-reports
           path: lab/oss/reports/
           retention-days: 7
